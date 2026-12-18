@@ -1,0 +1,16 @@
+@inject IViewLocalizer Localizer
+@using Microsoft.AspNetCore.Mvc.Localization
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["Title"];
+    ViewData["BrandTitle"] = "Đăng nhập không thành công";
+    ViewData["BrandDescription"] = "Không thể đăng nhập bằng tài khoản bên ngoài. Bạn có thể thử lại hoặc dùng email và mật khẩu.";
+}
+
+<div class="lg-head is-center">
+    @await Html.PartialAsync("_AuthIcon", "warning")
+    <h1>@ViewData["Title"]</h1>
+    <p class="lg-sub">@Localizer["Error"]</p>
+</div>
+
+<a class="lg-btn lg-btn-primary" asp-controller="Account" asp-action="Login">Quay lại đăng nhập</a>

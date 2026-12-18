@@ -1,0 +1,60 @@
+@model IAM.STS.Identity.ViewModels.Account.LoggedOutViewModel
+
+@{
+    ViewData["signed-out"] = true;
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = "Đã đăng xuất";
+    ViewData["BrandTitle"] = "Hẹn gặp lại bạn";
+    ViewData["BrandDescription"] = "Bạn đã đăng xuất khỏi hệ thống điểm danh Phường An Đông một cách an toàn.";
+
+    var clientName = string.IsNullOrWhiteSpace(Model.ClientName) ? "ứng dụng" : Model.ClientName;
+    // Đang tự chuyển về app: chỉ hiện trạng thái chờ ngắn thay vì cả trang có nút, tránh cảm giác "nháy" 1 trang rồi mới chuyển
+    var redirecting = Model.AutomaticRedirectAfterSignOut && Model.PostLogoutRedirectUri != null;
+}
+
+@if (redirecting)
+{
+    <div class="lg-head is-center lg-redirecting">
+        <div class="lg-spinner" aria-hidden="true"></div>
+        <h1>Đang chuyển về @clientName…</h1>
+        <p class="lg-sub">
+            Nếu trang không tự chuyển, hãy
+            <a class="lg-link PostLogoutRedirectUri" href="@Model.PostLogoutRedirectUri">bấm vào đây</a>.
+        </p>
+    </div>
+}
+else
+{
+    <div class="lg-head is-center">
+        <img class="lg-card-logo" src="~/assets/img/logo-andong.png" alt="Phường An Đông" />
+        <h1>Đã đăng xuất</h1>
+        <p class="lg-sub">Phiên làm việc của bạn đã kết thúc. Bạn có thể đóng tab này hoặc quay lại ứng dụng.</p>
+    </div>
+
+    @if (Model.PostLogoutRedirectUri != null)
+    {
+        <a class="lg-btn lg-btn-primary" href="@Model.PostLogoutRedirectUri">Quay lại @clientName</a>
+
+        <div class="lg-card-footer">
+            Muốn dùng tài khoản khác?
+            <a asp-controller="Account" asp-action="Login">Đăng nhập lại</a>
+        </div>
+    }
+    else
+    {
+        <a class="lg-btn lg-btn-primary" asp-controller="Account" asp-action="Login">Đăng nhập lại</a>
+    }
+}
+
+@if (Model.SignOutIframeUrl != null)
+{
+    <iframe width="0" height="0" class="signout" src="@Model.SignOutIframeUrl" style="position:absolute;border:0" tabindex="-1" aria-hidden="true"></iframe>
+}
+
+@section scripts
+{
+    @if (redirecting)
+    {
+        <script src="~/js/signout-redirect.js"></script>
+    }
+}

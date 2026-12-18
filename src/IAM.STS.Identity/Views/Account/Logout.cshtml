@@ -1,0 +1,19 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@inject IViewLocalizer Localizer
+@model IAM.STS.Identity.ViewModels.Account.LogoutViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["Title"];
+    ViewData["BrandTitle"] = "Đăng xuất khỏi hệ thống";
+    ViewData["BrandDescription"] = "Xác nhận để kết thúc phiên đăng nhập hiện tại của bạn.";
+}
+
+<div class="lg-head">
+    <h1>@Localizer["Title"]</h1>
+    <p class="lg-sub">@Localizer["Message"]</p>
+</div>
+
+<form asp-action="Logout" method="post">
+    <input type="hidden" name="logoutId" value="@Model.LogoutId" />
+    <button type="submit" class="lg-btn lg-btn-primary">@Localizer["Yes"]</button>
+</form>

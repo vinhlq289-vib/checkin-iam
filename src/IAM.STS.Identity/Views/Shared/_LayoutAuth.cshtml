@@ -1,0 +1,49 @@
+@inject IAM.STS.Identity.Configuration.Interfaces.IRootConfiguration RootConfiguration
+@{
+    // View có thể đặt ViewData["BrandTitle"] / ["BrandDescription"] để đổi nội dung cột trái
+    var brandTitle = ViewData["BrandTitle"] as string ?? "Đăng nhập an toàn để truy cập hệ thống";
+    var brandDescription = ViewData["BrandDescription"] as string
+        ?? "Một tài khoản duy nhất để truy cập các ứng dụng và dịch vụ trong hệ thống điểm danh Phường An Đông. Đăng nhập nhanh chóng, bảo mật và thuận tiện.";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - @RootConfiguration.AdminConfiguration.PageTitle</title>
+    <link rel="icon" href="@UrlHelper.Content(RootConfiguration.AdminConfiguration.FaviconUri)" />
+    <link rel="stylesheet" href="~/assets/css/auth.css" asp-append-version="true" />
+    @await RenderSectionAsync("styles", required: false)
+</head>
+
+<body class="lg-body">
+    <main class="lg-page">
+        <div class="lg-grid">
+
+            <!-- BRANDING -->
+            <div class="lg-brand">
+                <img class="lg-logo" src="~/assets/img/logo-andong.png" alt="Phường An Đông" />
+
+                <h2>@brandTitle</h2>
+                <p>@brandDescription</p>
+
+                @if (IsSectionDefined("brandFooter"))
+                {
+                    <div class="lg-brand-footer">
+                        @await RenderSectionAsync("brandFooter", required: false)
+                    </div>
+                }
+            </div>
+
+            <!-- CARD -->
+            <div class="lg-card">
+                @RenderBody()
+            </div>
+
+        </div>
+    </main>
+
+    <script src="~/assets/js/auth.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,135 @@
+# Chạy IAM kèm Postgres và Redis:
+#   cp deploy/production.env.example deploy/production.env   (rồi điền giá trị thật)
+#   docker compose --env-file deploy/production.env up -d --build
+name: checkin-iam
+
+x-connection: &connection "Server=postgres;Port=5432;Database=checkin_iam;User Id=postgres;Password=${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD}"
+
+x-db-env: &db-env
+  ConnectionStrings__ConfigurationDbConnection: *connection
+  ConnectionStrings__PersistedGrantDbConnection: *connection
+  ConnectionStrings__IdentityDbConnection: *connection
+  ConnectionStrings__DataProtectionDbConnection: *connection
+  ConnectionStrings__AdminLogDbConnection: *connection
+  ConnectionStrings__AdminAuditLogDbConnection: *connection
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Database của checkin-api; database của IAM được tạo khi seed.
+      POSTGRES_DB: checkin
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [checkin]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [checkin]
+
+  # Chạy một lần rồi thoát: tạo bảng, client, tài khoản quản trị. Chỉ thêm cái còn thiếu, không ghi đè.
+  iam-seed:
+    build:
+      context: .
+      dockerfile: src/IAM.Admin/Dockerfile
+    image: checkin-iam-admin:${TAG:-latest}
+    command: ["/seed", "/migrateonly"]
+    environment:
+      <<: *db-env
+      IdentityData__Users__0__Password: ${IAM_ADMIN_PASSWORD:?thiếu IAM_ADMIN_PASSWORD}
+      IdentityServerData__Clients__0__ClientSecrets__0__Value: ${IAM_ADMIN_CLIENT_SECRET:?thiếu IAM_ADMIN_CLIENT_SECRET}
+      IdentityServerData__Clients__0__ClientUri: ${IAM_ADMIN_URL:?thiếu IAM_ADMIN_URL}
+      IdentityServerData__Clients__0__RedirectUris__0: ${IAM_ADMIN_URL}/signin-oidc
+      IdentityServerData__Clients__0__FrontChannelLogoutUri: ${IAM_ADMIN_URL}/signout-oidc
+      IdentityServerData__Clients__0__PostLogoutRedirectUris__0: ${IAM_ADMIN_URL}/signout-callback-oidc
+      IdentityServerData__Clients__0__AllowedCorsOrigins__0: ${IAM_ADMIN_URL}
+      IdentityServerData__Clients__1__RedirectUris__0: ${IAM_ADMIN_API_URL:?thiếu IAM_ADMIN_API_URL}/swagger/oauth2-redirect.html
+      IdentityServerData__Clients__1__AllowedCorsOrigins__0: ${IAM_ADMIN_API_URL}
+      IdentityServerData__Clients__2__AllowedCorsOrigins__0: ${WEB_URL:?thiếu WEB_URL}
+      IdentityServerData__Clients__3__ClientSecrets__0__Value: ${CHECKIN_SERVICE_SECRET:?thiếu CHECKIN_SERVICE_SECRET}
+      IdentityServerData__Clients__4__RedirectUris__0: ${CHECKIN_API_URL:?thiếu CHECKIN_API_URL}/swagger/oauth2-redirect.html
+      IdentityServerData__Clients__4__AllowedCorsOrigins__0: ${CHECKIN_API_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [checkin]
+
+  # Máy chủ đăng nhập (STS).
+  iam-sts:
+    build:
+      context: .
+      dockerfile: src/IAM.STS.Identity/Dockerfile
+    image: checkin-iam-sts:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${IAM_PORT:-7000}:80"
+    environment:
+      <<: *db-env
+      Redis__Host: redis
+      IdentityServerOptions__IssuerUri: ${IAM_PUBLIC_URL:?thiếu IAM_PUBLIC_URL}
+      AdminConfiguration__IdentityAdminBaseUrl: ${IAM_ADMIN_URL}
+      AllowedOrigins: ${WEB_URL}
+      # STS tự gọi chính nó khi đổi code qua api/token/*.
+      IdentityHost__Host: http://localhost:80
+      # Chứng chỉ ký token: để trống khi thử, BẮT BUỘC có khi chạy thật (xem README).
+      CertificateConfiguration__UseSigningCertificatePfxFile: ${IAM_USE_PFX:-false}
+      CertificateConfiguration__SigningCertificatePfxFilePath: /app/certs/signing.pfx
+      CertificateConfiguration__SigningCertificatePfxFilePassword: ${IAM_PFX_PASSWORD:-}
+    volumes:
+      - ./deploy/certs:/app/certs:ro
+    depends_on:
+      iam-seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    networks: [checkin]
+
+  # Trang quản trị IAM. IAM_PUBLIC_URL phải gọi được từ cả trình duyệt lẫn container này.
+  iam-admin:
+    image: checkin-iam-admin:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${IAM_ADMIN_PORT:-7001}:80"
+    environment:
+      <<: *db-env
+      AdminConfiguration__IdentityServerBaseUrl: ${IAM_PUBLIC_URL}
+      AdminConfiguration__IdentityAdminRedirectUri: ${IAM_ADMIN_URL}/signin-oidc
+      AdminConfiguration__ClientSecret: ${IAM_ADMIN_CLIENT_SECRET}
+    depends_on:
+      iam-seed:
+        condition: service_completed_successfully
+    networks: [checkin]
+
+  iam-admin-api:
+    build:
+      context: .
+      dockerfile: src/IAM.Admin.Api/Dockerfile
+    image: checkin-iam-admin-api:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${IAM_ADMIN_API_PORT:-7002}:80"
+    environment:
+      <<: *db-env
+      AdminApiConfiguration__ApiBaseUrl: ${IAM_ADMIN_API_URL}
+      AdminApiConfiguration__IdentityServerBaseUrl: ${IAM_PUBLIC_URL}
+      AdminApiConfiguration__CorsAllowAnyOrigin: "false"
+      AdminApiConfiguration__CorsAllowOrigins__0: ${IAM_ADMIN_API_URL}
+    depends_on:
+      iam-seed:
+        condition: service_completed_successfully
+    networks: [checkin]
+
+volumes:
+  postgres-data:
+
+networks:
+  checkin:
+    name: checkin-network

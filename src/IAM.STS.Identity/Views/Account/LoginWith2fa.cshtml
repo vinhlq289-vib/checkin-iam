@@ -1,0 +1,42 @@
+@inject IViewLocalizer Localizer
+@using Microsoft.AspNetCore.Mvc.Localization
+@model IAM.STS.Identity.ViewModels.Account.LoginWith2faViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["Title"];
+    ViewData["BrandTitle"] = "Xác thực hai bước";
+    ViewData["BrandDescription"] = "Thêm một lớp bảo vệ cho tài khoản của bạn bằng mã từ ứng dụng xác thực.";
+}
+
+<div class="lg-head">
+    <h1>@ViewData["Title"]</h1>
+    <p class="lg-sub">@Localizer["Info"]</p>
+</div>
+
+@await Html.PartialAsync("_AuthValidationSummary")
+
+<form method="post" asp-route-returnUrl="@Model.ReturnUrl" class="lg-form">
+    <input asp-for="RememberMe" type="hidden" />
+    <input asp-for="ReturnUrl" type="hidden" />
+
+    <div>
+        <label asp-for="TwoFactorCode" class="lg-label">@Localizer["Code"]</label>
+        <input asp-for="TwoFactorCode" class="lg-input" autocomplete="off" autofocus />
+        <span asp-validation-for="TwoFactorCode" class="lg-field-error"></span>
+    </div>
+
+    <label class="lg-check">
+        <input asp-for="RememberMachine" type="checkbox" />
+        <span class="lg-check-box" aria-hidden="true">
+            <svg viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 5l3 3 7-7" /></svg>
+        </span>
+        <span>@Localizer["Remember"]</span>
+    </label>
+
+    <button type="submit" class="lg-btn lg-btn-primary">@Localizer["LogIn"]</button>
+</form>
+
+<div class="lg-card-footer">
+    @Localizer["NoAuthenticatorDevice"]
+    <a asp-action="LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl">@Localizer["LoginWithRecoveryCode"]</a>
+</div>

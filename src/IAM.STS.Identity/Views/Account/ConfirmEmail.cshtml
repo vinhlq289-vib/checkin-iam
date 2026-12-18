@@ -1,0 +1,18 @@
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = "Xác minh email";
+    ViewData["BrandTitle"] = "Email của bạn đã được xác minh";
+    ViewData["BrandDescription"] = "Tài khoản đã sẵn sàng. Đăng nhập để bắt đầu sử dụng hệ thống điểm danh Phường An Đông.";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<div class="lg-head is-center">
+    @await Html.PartialAsync("_AuthIcon", "check")
+    <h1>Xác minh thành công</h1>
+    <p class="lg-sub">Email của bạn đã được xác minh. Bạn có thể đăng nhập để bắt đầu sử dụng hệ thống.</p>
+</div>
+
+<form asp-controller="Account" asp-action="Login" method="get">
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <button type="submit" class="lg-btn lg-btn-primary">Đăng nhập</button>
+</form>

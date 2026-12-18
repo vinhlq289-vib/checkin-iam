@@ -1,0 +1,28 @@
+@inject IViewLocalizer Localizer
+@using Microsoft.AspNetCore.Mvc.Localization
+@model IAM.STS.Identity.ViewModels.Account.LoginWithRecoveryCodeViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["Title"];
+    ViewData["BrandTitle"] = "Đăng nhập bằng mã khôi phục";
+    ViewData["BrandDescription"] = "Dùng một mã khôi phục đã lưu để truy cập khi bạn không có ứng dụng xác thực.";
+}
+
+<div class="lg-head">
+    <h1>@ViewData["Title"]</h1>
+    <p class="lg-sub">@Localizer["Info"]</p>
+</div>
+
+@await Html.PartialAsync("_AuthValidationSummary")
+
+<form method="post" class="lg-form">
+    <input asp-for="ReturnUrl" type="hidden" />
+
+    <div>
+        <label asp-for="RecoveryCode" class="lg-label">@Localizer["Code"]</label>
+        <input asp-for="RecoveryCode" class="lg-input" autocomplete="off" autofocus />
+        <span asp-validation-for="RecoveryCode" class="lg-field-error"></span>
+    </div>
+
+    <button type="submit" class="lg-btn lg-btn-primary">@Localizer["LogIn"]</button>
+</form>

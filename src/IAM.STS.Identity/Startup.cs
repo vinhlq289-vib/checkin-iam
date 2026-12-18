@@ -1,0 +1,176 @@
+﻿using EasyCaching.Core.Configurations;
+using HealthChecks.UI.Client;
+using IAM.Admin.EntityFramework.Shared.DbContexts;
+using IAM.Admin.EntityFramework.Shared.Entities.Identity;
+using IAM.STS.Identity.Commons.Implements;
+using IAM.STS.Identity.Commons.Interfaces;
+using IAM.STS.Identity.Configs;
+using IAM.STS.Identity.Configuration;
+using IAM.STS.Identity.Configuration.Constants;
+using IAM.STS.Identity.Configuration.Interfaces;
+using IAM.STS.Identity.Helpers;
+using IAM.STS.Identity.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Skoruba.IdentityServer4.Shared.Configuration.Helpers;
+using System;
+
+namespace IAM.STS.Identity
+{
+    public class Startup
+    {
+        public IConfiguration Configuration { get; }
+        public IWebHostEnvironment Environment { get; }
+
+        public Startup(IWebHostEnvironment environment, IConfiguration configuration)
+        {
+            Configuration = configuration;
+            Environment = environment;
+        }
+
+        public void ConfigureServices(IServiceCollection services)
+        {
+            var rootConfiguration = CreateRootConfiguration();
+            services.AddSingleton(rootConfiguration);
+            // Register DbContexts for IdentityServer and Identity
+            RegisterDbContexts(services);
+
+            // Save data protection keys to db, using a common application name shared between Admin and STS
+            services.AddDataProtection<IdentityServerDataProtectionDbContext>(Configuration);
+
+            // Add email senders which is currently setup for SendGrid and SMTP
+            services.AddEmailSenders(Configuration);
+
+            // Add services for authentication, including Identity model and external providers
+            RegisterAuthentication(services);
+
+            // Add HSTS options
+            RegisterHstsOptions(services);
+
+            // Add all dependencies for Asp.Net Core Identity in MVC - these dependencies are injected into generic Controllers
+            // Including settings for MVC and Localization
+            // If you want to change primary keys or use another db model for Asp.Net Core Identity:
+            services.AddMvcWithLocalization<UserIdentity, string>(Configuration);
+
+            // Add authorization policies for MVC
+            RegisterAuthorization(services);
+
+            services.AddIdSHealthChecks<IdentityServerConfigurationDbContext, IdentityServerPersistedGrantDbContext, AdminIdentityDbContext, IdentityServerDataProtectionDbContext>(Configuration);
+            AddCache(services, Configuration);
+            services.AddCors(options =>
+            {
+                options.AddPolicy("MyPolicy", builder =>
+                {
+                    var corsOrigns = Configuration.GetSection("AllowedOrigins").Get<string>()!.Split(',');
+                    builder.WithOrigins(corsOrigns)
+                           .AllowAnyHeader()                
+                           .AllowAnyMethod()             
+                           .AllowCredentials();
+                });
+            });
+            services.AddControllers();
+            services.Configure<IdentityHost>(Configuration.GetSection("IdentityHost"));
+            services.AddTransient<ITokenProvider, TokenProvider>();
+        }
+
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        {
+            app.UseCookiePolicy();
+
+            if (env.IsDevelopment())
+            {
+                app.UseDeveloperExceptionPage();
+            }
+            else
+            {
+                app.UseHsts();
+            }
+
+            app.UsePathBase(Configuration.GetValue<string>("BasePath"));
+
+            app.UseStaticFiles();
+            UseAuthentication(app);
+
+            // Add custom security headers
+            app.UseSecurityHeaders(Configuration);
+
+            app.UseMvcLocalizationServices();
+            app.UseCors("MyPolicy");
+            app.UseRouting();
+            app.UseAuthorization();
+            app.UseEndpoints(endpoint =>
+            {
+                endpoint.MapDefaultControllerRoute();
+                endpoint.MapHealthChecks("/health", new HealthCheckOptions
+                {
+                    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+                });
+                endpoint.MapControllers();
+            });
+        }
+
+        public virtual void RegisterDbContexts(IServiceCollection services)
+        {
+            services.RegisterDbContexts<AdminIdentityDbContext, IdentityServerConfigurationDbContext, IdentityServerPersistedGrantDbContext, IdentityServerDataProtectionDbContext>(Configuration);
+        }
+
+        public virtual void RegisterAuthentication(IServiceCollection services)
+        {
+            services.AddAuthenticationServices<AdminIdentityDbContext, UserIdentity, UserIdentityRole>(Configuration);
+            services.Configure<ServiceApiConfiguration>(Configuration.GetSection(ServiceApiConfiguration.SectionName));
+            services.AddIdentityServer<IdentityServerConfigurationDbContext, IdentityServerPersistedGrantDbContext, UserIdentity>(Configuration);
+        }
+
+        public virtual void RegisterAuthorization(IServiceCollection services)
+        {
+            var rootConfiguration = CreateRootConfiguration();
+            services.AddAuthorizationPolicies(rootConfiguration);
+        }
+
+        public virtual void UseAuthentication(IApplicationBuilder app)
+        {
+            app.UseIdentityServer();
+        }
+
+        public virtual void RegisterHstsOptions(IServiceCollection services)
+        {
+            services.AddHsts(options =>
+            {
+                options.Preload = true;
+                options.IncludeSubDomains = true;
+                options.MaxAge = TimeSpan.FromDays(365);
+            });
+        }
+
+        protected IRootConfiguration CreateRootConfiguration()
+        {
+            var rootConfiguration = new RootConfiguration();
+            Configuration.GetSection(ConfigurationConsts.AdminConfigurationKey).Bind(rootConfiguration.AdminConfiguration);
+            Configuration.GetSection(ConfigurationConsts.RegisterConfigurationKey).Bind(rootConfiguration.RegisterConfiguration);
+            return rootConfiguration;
+        }
+
+        private static IServiceCollection AddCache(IServiceCollection services, IConfiguration configuration)
+        {
+            services.Configure<RedisConfig>(configuration.GetSection("Redis"));
+            services.AddEasyCaching(option =>
+            {
+                var redisConfig = configuration.GetSection("Redis").Get<RedisConfig>();
+                option.UseRedis(config =>
+                {
+                    config.DBConfig.Endpoints.Add(new ServerEndPoint(redisConfig!.Host, redisConfig!.Port));
+                    config.DBConfig.Database = redisConfig.Db;
+                    config.SerializerName = "default_msgpack";
+                }, "IAM");
+                option.WithMessagePack("default_msgpack");
+            });
+            services.AddTransient<ICacheService, CacheService>();
+
+            return services;
+        }
+    }
+}

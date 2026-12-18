@@ -1,0 +1,44 @@
+@inject IViewLocalizer Localizer
+@using Microsoft.AspNetCore.Mvc.Localization
+@model IAM.STS.Identity.ViewModels.Account.RegisterWithoutUsernameViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["Title"];
+    ViewData["BrandTitle"] = "Tạo tài khoản để bắt đầu sử dụng hệ thống";
+    ViewData["BrandDescription"] = "Chỉ mất vài bước để có tài khoản Phường An Đông. Một tài khoản duy nhất cho tất cả ứng dụng và dịch vụ trong hệ sinh thái.";
+}
+
+<div class="lg-head">
+    <h1>@ViewData["Title"]</h1>
+    <p class="lg-sub">@Localizer["SubTitle"]</p>
+</div>
+
+@await Html.PartialAsync("_AuthValidationSummary")
+
+<form asp-controller="Account" asp-action="RegisterWithoutUsername" asp-route-returnurl="@ViewData["ReturnUrl"]" method="post" class="lg-form">
+    <div>
+        <label asp-for="Email" class="lg-label">@Localizer["Email"]</label>
+        <input asp-for="Email" class="lg-input" autocomplete="email" autofocus />
+        <span asp-validation-for="Email" class="lg-field-error"></span>
+    </div>
+
+    <div>
+        <label asp-for="Password" class="lg-label">@Localizer["Password"]</label>
+        <div class="lg-password">
+            <input asp-for="Password" class="lg-input" autocomplete="new-password" />
+            @await Html.PartialAsync("_PasswordToggle")
+        </div>
+        <span asp-validation-for="Password" class="lg-field-error"></span>
+    </div>
+
+    <div>
+        <label asp-for="ConfirmPassword" class="lg-label">@Localizer["ConfirmPassword"]</label>
+        <div class="lg-password">
+            <input asp-for="ConfirmPassword" class="lg-input" autocomplete="new-password" />
+            @await Html.PartialAsync("_PasswordToggle")
+        </div>
+        <span asp-validation-for="ConfirmPassword" class="lg-field-error"></span>
+    </div>
+
+    <button type="submit" class="lg-btn lg-btn-primary">@Localizer["Button"]</button>
+</form>

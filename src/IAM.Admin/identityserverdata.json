@@ -1,0 +1,247 @@
+{
+  "IdentityServerData": {
+    "IdentityResources": [
+      {
+        "Name": "roles",
+        "Enabled": true,
+        "DisplayName": "Roles",
+        "UserClaims": [
+          "role"
+        ]
+      },
+      {
+        "Name": "openid",
+        "Enabled": true,
+        "Required": true,
+        "DisplayName": "Your user identifier",
+        "UserClaims": [
+          "sub"
+        ]
+      },
+      {
+        "Name": "profile",
+        "Enabled": true,
+        "DisplayName": "User profile",
+        "Description": "Your user profile information (first name, last name, etc.)",
+        "Emphasize": true,
+        "UserClaims": [
+          "name",
+          "family_name",
+          "given_name",
+          "middle_name",
+          "nickname",
+          "preferred_username",
+          "profile",
+          "picture",
+          "website",
+          "gender",
+          "birthdate",
+          "zoneinfo",
+          "locale",
+          "updated_at"
+        ]
+      },
+      {
+        "Name": "email",
+        "Enabled": true,
+        "DisplayName": "Your email address",
+        "Emphasize": true,
+        "UserClaims": [
+          "email",
+          "email_verified"
+        ]
+      },
+      {
+        "Name": "address",
+        "Enabled": true,
+        "DisplayName": "Your address",
+        "Emphasize": true,
+        "UserClaims": [
+          "address"
+        ]
+      }
+    ],
+    "ApiScopes": [
+      {
+        "Name": "AdminClientId_api",
+        "DisplayName": "AdminClientId_api",
+        "Required": true,
+        "UserClaims": [
+          "role",
+          "name"
+        ]
+      },
+      {
+        "Name": "checkin-api",
+        "DisplayName": "API điểm danh",
+        "UserClaims": [
+          "name",
+          "preferred_username",
+          "email"
+        ]
+      },
+      {
+        "Name": "iam.users.create",
+        "DisplayName": "iam.users.create",
+        "UserClaims": []
+      },
+      {
+        "Name": "iam.users.read",
+        "DisplayName": "iam.users.read",
+        "UserClaims": []
+      },
+      {
+        "Name": "iam.users.set-password",
+        "DisplayName": "iam.users.set-password",
+        "UserClaims": []
+      },
+      {
+        "Name": "iam.users.change-password",
+        "DisplayName": "iam.users.change-password",
+        "UserClaims": []
+      }
+    ],
+    "ApiResources": [
+      {
+        "Name": "AdminClientId_api",
+        "Scopes": [
+          "AdminClientId_api"
+        ]
+      },
+      {
+        "Name": "checkin-api",
+        "DisplayName": "API điểm danh",
+        "Scopes": [
+          "checkin-api"
+        ],
+        "UserClaims": [
+          "name",
+          "preferred_username",
+          "email"
+        ]
+      },
+      {
+        "Name": "iam-management-api",
+        "DisplayName": "API quản lý tài khoản",
+        "Scopes": [
+          "iam.users.create",
+          "iam.users.read",
+          "iam.users.set-password",
+          "iam.users.change-password"
+        ]
+      }
+    ],
+    "Clients": [
+      {
+        "ClientId": "AdminClientId",
+        "ClientName": "IAM Admin",
+        "ClientUri": "http://localhost:7001",
+        "AllowedGrantTypes": [
+          "authorization_code"
+        ],
+        "RequirePkce": true,
+        "ClientSecrets": [
+          {
+            "Value": "AdminClientSecret"
+          }
+        ],
+        "RedirectUris": [
+          "http://localhost:7001/signin-oidc"
+        ],
+        "FrontChannelLogoutUri": "http://localhost:7001/signout-oidc",
+        "PostLogoutRedirectUris": [
+          "http://localhost:7001/signout-callback-oidc"
+        ],
+        "AllowedCorsOrigins": [
+          "http://localhost:7001"
+        ],
+        "AllowedScopes": [
+          "openid",
+          "email",
+          "profile",
+          "roles"
+        ]
+      },
+      {
+        "ClientId": "AdminClientId_api_swaggerui",
+        "ClientName": "AdminClientId_api_swaggerui",
+        "AllowedGrantTypes": [
+          "authorization_code"
+        ],
+        "RequireClientSecret": false,
+        "RequirePkce": true,
+        "RedirectUris": [
+          "http://localhost:7002/swagger/oauth2-redirect.html"
+        ],
+        "AllowedScopes": [
+          "AdminClientId_api"
+        ],
+        "AllowedCorsOrigins": [
+          "http://localhost:7002"
+        ]
+      },
+      {
+        "ClientId": "checkin-web",
+        "ClientName": "Điểm danh họp",
+        "AllowedGrantTypes": [
+          "password"
+        ],
+        "RequireClientSecret": false,
+        "RequireConsent": false,
+        "AllowOfflineAccess": true,
+        "RefreshTokenUsage": 1,
+        "RefreshTokenExpiration": 0,
+        "SlidingRefreshTokenLifetime": 2592000,
+        "AbsoluteRefreshTokenLifetime": 7776000,
+        "AllowedCorsOrigins": [
+          "http://localhost:5173"
+        ],
+        "AllowedScopes": [
+          "openid",
+          "profile",
+          "email",
+          "checkin-api"
+        ]
+      },
+      {
+        "ClientId": "checkin-api-service",
+        "ClientName": "checkin-api gọi API tài khoản",
+        "AllowedGrantTypes": [
+          "client_credentials"
+        ],
+        "ClientSecrets": [
+          {
+            "Value": "checkin-api-service-secret"
+          }
+        ],
+        "AllowedScopes": [
+          "iam.users.create",
+          "iam.users.read",
+          "iam.users.set-password",
+          "iam.users.change-password"
+        ]
+      },
+      {
+        "ClientId": "checkin-api-swagger",
+        "ClientName": "Swagger của CheckIn API",
+        "AllowedGrantTypes": [
+          "authorization_code"
+        ],
+        "RequireClientSecret": false,
+        "RequirePkce": true,
+        "RequireConsent": false,
+        "RedirectUris": [
+          "http://localhost:5100/swagger/oauth2-redirect.html"
+        ],
+        "AllowedCorsOrigins": [
+          "http://localhost:5100"
+        ],
+        "AllowedScopes": [
+          "openid",
+          "profile",
+          "checkin-api"
+        ]
+      }
+    ]
+  }
+}

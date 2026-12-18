@@ -1,0 +1,63 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@inject IViewLocalizer Localizer
+@model IAM.STS.Identity.ViewModels.Account.RegisterConfirmationViewModel
+
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["ConfirmEmailTitle"];
+    ViewData["BrandTitle"] = "Chỉ còn một bước nữa";
+    ViewData["BrandDescription"] = "Xác minh email để hoàn tất đăng ký và bắt đầu sử dụng hệ thống điểm danh Phường An Đông.";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<div class="lg-head is-center">
+    @await Html.PartialAsync("_AuthIcon", "mail")
+    <h1>Kiểm tra email của bạn</h1>
+    <p class="lg-sub">Hoàn tất đăng ký để bắt đầu sử dụng hệ thống.</p>
+</div>
+
+@if (!string.IsNullOrEmpty(Model?.Email))
+{
+    <div class="lg-alert is-info" style="padding-right: .875rem; overflow-wrap: anywhere;">
+        <div>
+            Chúng tôi đã gửi email xác minh đến <strong>@Model.Email</strong>.
+            Vui lòng nhấn vào liên kết trong email để hoàn tất đăng ký.
+        </div>
+    </div>
+}
+
+<form asp-controller="Account" asp-action="ResendConfirmEmail" method="post" id="resendForm">
+    <input type="hidden" name="email" value="@Model?.Email" />
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+    <button type="submit" id="resendBtn" class="lg-btn lg-btn-primary" disabled>
+        Gửi lại email xác minh (<span id="countdown">60</span>s)
+    </button>
+</form>
+
+<p class="lg-sub" style="text-align: center; margin-top: 1rem;">
+    Không thấy email? Vui lòng kiểm tra thư rác hoặc gửi lại email xác minh.
+</p>
+
+@section scripts {
+    <script>
+        (function () {
+            var seconds = 60;
+            var countdownEl = document.getElementById("countdown");
+            var resendBtn = document.getElementById("resendBtn");
+
+            var timer = setInterval(function () {
+                seconds--;
+
+                if (seconds <= 0) {
+                    clearInterval(timer);
+                    resendBtn.disabled = false;
+                    resendBtn.innerText = "Gửi lại email xác minh";
+                    return;
+                }
+
+                countdownEl.innerText = seconds;
+            }, 1000);
+        })();
+    </script>
+}

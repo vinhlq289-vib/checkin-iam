@@ -1,0 +1,36 @@
+@inject IViewLocalizer Localizer
+@using Microsoft.AspNetCore.Mvc.Localization
+@model IAM.STS.Identity.ViewModels.Account.ExternalLoginConfirmationViewModel
+@{
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["Title"];
+    ViewData["BrandTitle"] = "Hoàn tất liên kết tài khoản";
+    ViewData["BrandDescription"] = "Bổ sung thông tin còn thiếu để liên kết tài khoản bên ngoài với hệ thống điểm danh Phường An Đông.";
+}
+
+<div class="lg-head">
+    <h1>@ViewData["Title"]</h1>
+    <p class="lg-sub">@Localizer["SubTitle", ViewData["LoginProvider"]]</p>
+</div>
+
+@await Html.PartialAsync("_AuthValidationSummary")
+
+<div class="lg-alert is-info" style="padding-right: .875rem;" role="alert">
+    <div>@Localizer["Info", ViewData["LoginProvider"]]</div>
+</div>
+
+<form asp-controller="Account" asp-action="ExternalLoginConfirmation" asp-route-returnurl="@ViewData["ReturnUrl"]" method="post" class="lg-form">
+    <div>
+        <label asp-for="UserName" class="lg-label">@Localizer["UserName"]</label>
+        <input asp-for="UserName" class="lg-input" />
+        <span asp-validation-for="UserName" class="lg-field-error"></span>
+    </div>
+
+    <div>
+        <label asp-for="Email" class="lg-label">@Localizer["Email"]</label>
+        <input asp-for="Email" class="lg-input" />
+        <span asp-validation-for="Email" class="lg-field-error"></span>
+    </div>
+
+    <button type="submit" class="lg-btn lg-btn-primary">@Localizer["Register"]</button>
+</form>

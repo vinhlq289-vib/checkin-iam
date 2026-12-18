@@ -1,0 +1,454 @@
+/* Auth pages (login, register, forgot/reset password, ...) — dùng chung với Views/Shared/_LayoutAuth.cshtml */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body.lg-body {
+    /* Giống font mặc định của Tailwind (font-sans) như design tham khảo */
+    font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    font-size: 16px;
+    line-height: 1.5;
+    color: #0f172a;
+    background: linear-gradient(to bottom right, #0f172a, #1e1b4b, #1e3a8a);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+/* ===== Layout ===== */
+.lg-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 32px 16px;
+}
+
+.lg-grid {
+    display: grid;
+    align-items: center;
+    gap: 64px 40px;
+    width: 100%;
+    max-width: 72rem;
+}
+
+@media (min-width: 1024px) {
+    .lg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lg-page { padding: 32px; }
+}
+
+/* ===== Branding (left) ===== */
+.lg-brand { max-width: 32rem; }
+
+@media (max-width: 1023px) {
+    .lg-brand { margin: 0 auto; text-align: center; }
+    .lg-grid { gap: 32px; }
+}
+
+.lg-logo {
+    display: inline-block;
+    height: 4.25rem;
+    width: auto;
+    margin-bottom: 3rem;
+    /* Logo gốc màu xanh/đỏ -> chuyển sang trắng cho nền tối */
+    filter: brightness(0) invert(1);
+}
+
+.lg-brand h2 {
+    margin: 0;
+    font-size: 2.25rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #f8fafc;
+}
+
+.lg-brand p {
+    margin: 1.5rem 0 0;
+    color: #f1f5f9;
+    line-height: 1.625;
+}
+
+.lg-brand-footer {
+    margin-top: 3rem;
+    font-size: .875rem;
+    color: #f8fafc;
+}
+
+.lg-brand-footer a {
+    margin-left: .25rem;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: underline;
+}
+
+@media (max-width: 1023px) {
+    .lg-logo { height: 2.25rem; margin-bottom: 1rem; }
+    .lg-brand h2 { font-size: 1.375rem; }
+    .lg-brand p { margin-top: .5rem; font-size: .875rem; }
+    .lg-brand-footer { display: none; }
+}
+
+/* Mobile: rút gọn phần đầu — chỉ giữ logo + tiêu đề */
+@media (max-width: 639px) {
+    .lg-page { align-items: flex-start; padding: 20px 16px 24px; }
+    .lg-grid { gap: 20px; }
+    .lg-logo { height: 1.75rem; margin-bottom: .5rem; }
+    .lg-brand h2 { font-size: 1.125rem; line-height: 1.35; }
+    .lg-brand p { display: none; }
+}
+
+/* ===== Card (right) ===== */
+.lg-card {
+    width: 100%;
+    max-width: 32rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+@media (min-width: 768px) {
+    .lg-card { padding: 2rem; }
+}
+
+@media (min-width: 1024px) {
+    .lg-card { max-width: 28rem; }
+}
+
+.lg-head { margin-bottom: 2rem; }
+
+.lg-card h1 {
+    margin: 0;
+    font-size: 1.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #0f172a;
+}
+
+.lg-sub {
+    margin: .5rem 0 0;
+    font-size: .875rem;
+    line-height: 1.6;
+    color: #475569;
+}
+
+.lg-head.is-center { text-align: center; }
+
+.lg-form > * + * { margin-top: 1.5rem; }
+
+/* ===== Icon (trang xác nhận) ===== */
+.lg-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0 auto 1.25rem;
+    border-radius: 9999px;
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.lg-icon svg { width: 1.5rem; height: 1.5rem; }
+.lg-icon.is-success { color: #15803d; background: #dcfce7; }
+.lg-icon.is-warning { color: #b45309; background: #fef3c7; }
+
+/* Logo màu (không invert) đặt đầu card, thay cho icon tròn */
+.lg-card-logo {
+    display: block;
+    width: auto;
+    height: 3rem;
+    margin: .5rem auto 1.5rem;
+}
+
+/* Vòng xoay chờ chuyển hướng */
+.lg-spinner {
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: .5rem auto 1.25rem;
+    border: 3px solid #dbeafe;
+    border-top-color: #2563eb;
+    border-radius: 9999px;
+    animation: lg-spin .8s linear infinite;
+}
+
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+
+/* Đang tự chuyển hướng: bỏ card trắng, chỉ còn vòng xoay trên nền gradient để trông như màn chuyển tiếp, không phải 1 trang riêng */
+.lg-card:has(.lg-redirecting) { background: transparent; border-color: transparent; }
+.lg-redirecting { margin-bottom: 0; }
+.lg-redirecting h1 { font-size: 1.25rem; color: #f8fafc; }
+.lg-redirecting .lg-sub { color: #cbd5e1; }
+.lg-redirecting .lg-link { color: #fff; text-decoration: underline; }
+.lg-redirecting .lg-spinner { border-color: rgba(255, 255, 255, .25); border-top-color: #fff; }
+
+/* ===== Fields ===== */
+.lg-label {
+    display: inline-block;
+    margin-bottom: .5rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: #0f172a;
+}
+
+.lg-input {
+    display: block;
+    width: 100%;
+    padding: .625rem .75rem;
+    font: inherit;
+    font-size: .875rem;
+    color: #0f172a;
+    background: #fff;
+    border: 0;
+    border-radius: 6px;
+    outline: 1px solid #cbd5e1;
+    outline-offset: -1px;
+}
+
+.lg-input::placeholder { color: #94a3b8; }
+
+.lg-input:focus { outline: 2px solid #2563eb; outline-offset: -2px; }
+
+.lg-input.input-validation-error { outline-color: #ef4444; }
+
+.lg-field-error,
+.lg-field-error .field-validation-error {
+    display: block;
+    margin-top: .25rem;
+    font-size: .8125rem;
+    color: #dc2626;
+}
+
+.lg-field-error:empty { display: none; }
+
+.lg-password { position: relative; }
+
+.lg-password .lg-input { padding-right: 2.5rem; }
+
+.lg-eye {
+    position: absolute;
+    top: 50%;
+    right: .5rem;
+    display: flex;
+    padding: .25rem;
+    color: #94a3b8;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.lg-eye:hover { color: #475569; }
+.lg-eye:focus-visible { outline: 2px solid #2563eb; }
+.lg-eye svg { width: 18px; height: 18px; fill: currentColor; overflow: visible; }
+
+/* Mắt gạch chéo = mật khẩu đang ẩn */
+.lg-eye .lg-eye-off { display: none; }
+.lg-eye[aria-pressed="false"] .lg-eye-off { display: block; }
+.lg-eye[aria-pressed="false"] .lg-eye-on { display: none; }
+
+/* ===== Checkbox / link rows ===== */
+.lg-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.lg-check {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: .875rem;
+    color: #334155;
+}
+
+.lg-check input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.lg-check-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin-right: .75rem;
+    background: #fff;
+    border-radius: 4px;
+    outline: 1px solid #cbd5e1;
+}
+
+.lg-check-box svg { width: .75rem; height: .75rem; color: #fff; opacity: 0; }
+
+.lg-check input:checked + .lg-check-box { background: #2563eb; outline-color: #2563eb; }
+.lg-check input:checked + .lg-check-box svg { opacity: 1; }
+.lg-check input:focus-visible + .lg-check-box { outline: 2px solid #2563eb; }
+
+.lg-link {
+    font-size: .875rem;
+    font-weight: 500;
+    color: #1d4ed8;
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+.lg-link:hover { text-decoration: underline; }
+.lg-link:focus-visible { outline: 2px solid #3b82f6; }
+.lg-link.is-end { margin-left: auto; }
+
+/* ===== Buttons ===== */
+.lg-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .625rem;
+    width: 100%;
+    padding: .5rem .875rem;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .15s;
+}
+
+.lg-btn:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+
+.lg-btn-primary {
+    letter-spacing: .025em;
+    color: #fff;
+    background: #2563eb;
+    border: 1px solid #2563eb;
+}
+
+.lg-btn-primary:hover { background: #1d4ed8; }
+
+.lg-btn-primary:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.lg-btn-primary:disabled:hover { background: #2563eb; }
+
+.lg-btn-outline {
+    color: #0f172a;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+}
+
+.lg-btn-outline:hover { background: #f9fafb; }
+
+.lg-btn-outline img { width: 18px; height: 18px; display: block; }
+
+/* ===== Divider + social ===== */
+.lg-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 2rem 0;
+    font-size: .875rem;
+    color: #334155;
+}
+
+.lg-divider::before,
+.lg-divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #cbd5e1;
+}
+
+.lg-social {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .lg-social { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Chỉ có một nhà cung cấp thì nút rộng hết hàng, không để lệch trái */
+.lg-social > .lg-btn:only-of-type { grid-column: 1 / -1; }
+
+/* ===== Alert ===== */
+.lg-alert {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+    padding: .75rem 2.25rem .75rem .875rem;
+    font-size: .875rem;
+    line-height: 1.5;
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+}
+
+.lg-alert-icon { flex-shrink: 0; width: 16px; height: 16px; margin-top: 3px; fill: #ef4444; }
+.lg-alert-title { font-weight: 500; }
+.lg-alert-desc { margin-top: .125rem; color: #b91c1c; }
+.lg-alert ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+.lg-alert a { font-weight: 600; text-decoration: underline; }
+
+.lg-alert-actions { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .25rem; }
+
+.lg-alert.is-warning { color: #92400e; background: #fffbeb; border-color: #fde68a; }
+.lg-alert.is-warning .lg-alert-icon { fill: #f59e0b; }
+.lg-alert.is-warning .lg-alert-desc { color: #b45309; }
+
+.lg-alert.is-info { color: #1e3a8a; background: #eff6ff; border-color: #bfdbfe; }
+.lg-alert.is-info .lg-alert-icon { fill: #3b82f6; }
+
+.lg-alert-close {
+    position: absolute;
+    top: .5rem;
+    right: .5rem;
+    display: flex;
+    padding: .25rem;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.lg-alert-close:hover { background: rgba(0, 0, 0, .06); }
+.lg-alert-close svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* ===== Footer trong card ===== */
+.lg-card-footer {
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: .875rem;
+    color: #475569;
+}
+
+.lg-card-footer a { margin-left: .25rem; font-weight: 600; color: #1d4ed8; text-decoration: none; }
+.lg-card-footer a:hover { text-decoration: underline; }
+
+/* Link chuyển trang đã có ở cột trái trên desktop -> chỉ hiện trong card ở mobile */
+.lg-card-footer.is-mobile-only { display: none; }
+
+@media (max-width: 1023px) {
+    .lg-card-footer.is-mobile-only { display: block; }
+}
+
+/* Mobile: card gọn hơn (đặt cuối file để thắng rule gốc) */
+@media (max-width: 639px) {
+    .lg-card { padding: 1.25rem 1rem; }
+    .lg-head { margin-bottom: 1.25rem; }
+    .lg-card h1 { font-size: 1.5rem; }
+    .lg-divider { margin: 1.5rem 0; }
+}
