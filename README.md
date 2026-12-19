@@ -49,6 +49,8 @@ WHERE "ClientId" = (SELECT "Id" FROM "Clients" WHERE "ClientId" = 'checkin-web')
 
 ## Triển khai bằng Docker
 
+Compose chạy cả Postgres (service `postgres`, dữ liệu ở volume `postgres-data`, kết nối từ ngoài vào qua cổng `DB_PUBLIC_PORT`, mặc định 5433): giữ `DB_HOST=postgres` và đặt `POSTGRES_PASSWORD`. Mật khẩu này chỉ được dùng khi volume còn trống. Database `checkin_iam` được tạo khi seed, database của API được tạo khi API khởi động. Trong mạng dùng chung không được có container nào khác cũng tên `postgres`.
+
 ```powershell
 copy deploy\production.env.example deploy\production.env   # rồi điền giá trị thật
 docker compose --env-file deploy/production.env up -d --build

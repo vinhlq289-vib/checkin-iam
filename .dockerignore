@@ -23,8 +23,8 @@
 **/values.dev.yaml
 **/_ReSharper.Caches
 LICENSE
-README.mddeploy/*.env
-deploy/certs/
+README.md
+deploy
 **/tempkey.jwk
 **/Logs
 **/appsettings.*.json
